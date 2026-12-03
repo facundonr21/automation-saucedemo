@@ -3,7 +3,7 @@
 Proyecto de automatización de pruebas realizando con python para el curso de Talento Tech.
 
 ## Tecnologias usadas
--
+- asd
 -
 -
 -
@@ -16,5 +16,5 @@ Instalar las dependencias:
 
     ***python
     pip install selenium
-
     
+     
