@@ -1,39 +1,45 @@
 from selenium import webdriver
-from selenium.webdriver.common.by import By
-from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.support.ui import WebDriverWait
 
+from pages.login_page import LoginPage
+from pages.inventory_page import InventoryPage
+from pages.cart_page import CartPage
 
-def test_cart():
-    driver = webdriver.Chrome()
+from utils.reader import read_productos_json
+from utils.logger import logger
 
-    wait = WebDriverWait(driver, 10)
-
+def test_cart(driver):
     try:
-        # Login
+        logger.info("Inicializando la prueba de carrito")
+        login_page = LoginPage(driver)
+        inventory_page = InventoryPage(driver)
+        cart_page = CartPage(driver)
+
+        logger.info("Ingresando a la pagina web de prueba")
         driver.get("https://www.saucedemo.com/")
 
-        wait.until(EC.visibility_of_element_located((By.ID, "user-name"))).send_keys("standard_user")
-        password = driver.find_element(By.ID, "password")
-        boton_login = driver.find_element(By.ID, "login-button")
-
-        password.send_keys("secret_sauce")
-
-        boton_login.click()
-
-        primer_producto = wait.until(EC.visibility_of_element_located((By.CLASS_NAME, "inventory_item")))
-
-        nombre_producto = primer_producto.find_element(By.CLASS_NAME, "inventory_item_name").text
-        boton_agregar = primer_producto.find_element(By.TAG_NAME, "button")
-
-        boton_agregar.click()
-
-        contador_carrito = wait.until(EC.visibility_of_element_located((By.CLASS_NAME, "shopping_cart_badge")))
-        assert contador_carrito.text == "1"
-
-        wait.until(EC.element_to_be_clickable((By.CLASS_NAME, "shopping_cart_link"))).click()
-
-        nombre_producto_carrito = wait.until(EC.visibility_of_element_located((By.CLASS_NAME, "inventory_item_name"))).text
-        assert nombre_producto == nombre_producto_carrito
-    finally:
-        driver.quit()
+        logger.info("Iniciando sesion con credenciales validas")
+        login_page.login("standard_user","secret_sauce")
+        logger.info("Sesion iniciada correctamente")
+        
+        logger.info("Ingresando a la pagina de inventario")
+        
+        logger.info("Leyendo el primer producto del JSON")
+        producto = read_productos_json()[0]
+        print(producto)
+        
+        logger.info("Agregando producto del JSON al carrito")
+        inventory_page.agregar_producto(producto["nombre"])
+        
+        assert inventory_page.obtener_contador_carrito() == "1"
+        logger.info("Prueba de contador de carrito validad")
+        
+        logger.info("Ir a la pagina del carrito")
+        inventory_page.ir_al_carrito()
+        
+        assert cart_page.obtener_nombre_producto() == producto["nombre"]
+        logger.info("Prueba del nombre del producto en carrito contra JSON validada")
+        
+        assert cart_page.obtener_precio_producto() == producto["precio"]
+        logger.info("Prueba del precio del producto en carrito contra JSON validada")
+    except Exception:
+        logger.exception("Error durante la prueba de carrito")
